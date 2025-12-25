@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Register - QuantumFed{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-header">
+            <i class="fas fa-hospital"></i>
+            <h1>Hospital Registration</h1>
+            <p>Join the federated learning network</p>
+        </div>
+
+        <form id="register-form" class="auth-form">
+            <div class="form-group">
+                <label for="hospital_name">Hospital Name</label>
+                <div class="input-group">
+                    <i class="fas fa-hospital"></i>
+                    <input type="text" id="hospital_name" name="hospital_name" 
+                           placeholder="City General Hospital" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Administrator Email</label>
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="email" name="email" 
+                           placeholder="admin@hospital.org" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="location">Location</label>
+                <div class="input-group">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <input type="text" id="location" name="location" 
+                           placeholder="City, Country">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="password" name="password" 
+                           placeholder="Min 8 chars, uppercase, lowercase, number" required
+                           pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$">
+                </div>
+                <small class="help-text">
+                    Must contain: uppercase, lowercase, number, min 8 characters
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="confirm_password" name="confirm_password" 
+                           placeholder="Confirm your password" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-large btn-block">
+                <i class="fas fa-user-plus"></i> Register Hospital
+            </button>
+
+            <div class="auth-links">
+                <a href="/login">Already registered? Sign in</a>
+            </div>
+        </form>
+
+        <div id="register-error" class="error-message hidden"></div>
+        <div id="register-success" class="success-message hidden"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+        const errorDiv = document.getElementById('register-error');
+        const successDiv = document.getElementById('register-success');
+        
+        // Validate passwords match
+        if (password !== confirmPassword) {
+            errorDiv.textContent = 'Passwords do not match';
+            errorDiv.classList.remove('hidden');
+            successDiv.classList.add('hidden');
+            return;
+        }
+        
+        const payload = {
+            hospital_name: document.getElementById('hospital_name').value,
+            email: document.getElementById('email').value,
+            password: password,
+            location: document.getElementById('location').value || null
+        };
+        
+        try {
+            const response = await fetch('/api/v1/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                errorDiv.classList.add('hidden');
+                successDiv.textContent = 'Registration successful! Redirecting to login...';
+                successDiv.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            } else {
+                successDiv.classList.add('hidden');
+                errorDiv.textContent = data.detail || 'Registration failed';
+                errorDiv.classList.remove('hidden');
+            }
+        } catch (error) {
+            successDiv.classList.add('hidden');
+            errorDiv.textContent = 'Connection error. Please try again.';
+            errorDiv.classList.remove('hidden');
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Upload MRI - QuantumFed{% endblock %}
+
+{% block content %}
+<div class="upload-page">
+    <!-- Header -->
+    <header class="page-header">
+        <h1><i class="fas fa-upload"></i> Upload MRI Scan</h1>
+        <p class="subtitle">Process MRI images locally with privacy-preserving feature extraction</p>
+    </header>
+
+    <!-- Privacy Notice -->
+    <div class="privacy-notice-box">
+        <i class="fas fa-shield-alt"></i>
+        <div>
+            <strong>Privacy Mode Active</strong>
+            <p>Your MRI image will be processed entirely on this local server. 
+               Only the 8-dimensional latent vector will be transmitted to the federated server.</p>
+        </div>
+    </div>
+
+    <!-- Upload Form -->
+    <section class="upload-section">
+        <form id="upload-form" class="upload-form" enctype="multipart/form-data">
+            <!-- File Upload -->
+            <div class="form-group">
+                <label for="file">MRI Image</label>
+                <div class="file-drop-zone" id="drop-zone">
+                    <input type="file" id="file" name="file" accept=".nii,.nii.gz,.dcm,.png,.jpg,.jpeg" required>
+                    <div class="drop-content">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Drag & drop your MRI file here</p>
+                        <p class="file-types">Supported: NIfTI (.nii, .nii.gz), DICOM (.dcm), PNG, JPEG</p>
+                        <button type="button" class="btn btn-secondary" onclick="document.getElementById('file').click()">
+                            Browse Files
+                        </button>
+                    </div>
+                    <div class="selected-file hidden" id="selected-file">
+                        <i class="fas fa-file-medical"></i>
+                        <span id="file-name"></span>
+                        <button type="button" class="btn-remove" onclick="clearFile()">&times;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient ID -->
+            <div class="form-group">
+                <label for="patient_id">Patient Identifier</label>
+                <input type="text" id="patient_id" name="patient_id" 
+                       placeholder="Enter patient ID (will be hashed for privacy)" required>
+                <small class="help-text">
+                    <i class="fas fa-lock"></i> This ID will be SHA-256 hashed before transmission
+                </small>
+            </div>
+
+            <!-- Label Selection -->
+            <div class="form-group">
+                <label>Classification Label</label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="label" value="CN" required>
+                        <span class="radio-custom"></span>
+                        <span class="label-text">
+                            <strong>CN</strong>
+                            <small>Cognitively Normal</small>
+                        </span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="label" value="EMCI">
+                        <span class="radio-custom"></span>
+                        <span class="label-text">
+                            <strong>EMCI</strong>
+                            <small>Early Mild Cognitive Impairment</small>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Auto Submit Toggle -->
+            <div class="form-group">
+                <label class="toggle-label">
+                    <input type="checkbox" id="auto_submit" name="auto_submit" checked>
+                    <span class="toggle-slider"></span>
+                    <span>Auto-submit to federated server</span>
+                </label>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn btn-primary btn-large" id="submit-btn">
+                <i class="fas fa-cogs"></i> Process MRI
+            </button>
+        </form>
+    </section>
+
+    <!-- Processing Status -->
+    <section id="processing-status" class="processing-status hidden">
+        <div class="status-card">
+            <div class="status-header">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span id="status-text">Processing...</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="status-steps">
+                <div class="step" id="step-upload"><i class="fas fa-upload"></i> Upload</div>
+                <div class="step" id="step-preprocess"><i class="fas fa-filter"></i> Preprocess</div>
+                <div class="step" id="step-autoencoder"><i class="fas fa-compress-arrows-alt"></i> Autoencoder</div>
+                <div class="step" id="step-pca"><i class="fas fa-compress"></i> PCA</div>
+                <div class="step" id="step-submit"><i class="fas fa-cloud-upload-alt"></i> Submit</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Result -->
+    <section id="result-section" class="result-section hidden">
+        <div class="result-card success" id="result-card">
+            <div class="result-header">
+                <i class="fas fa-check-circle"></i>
+                <h3>Processing Complete</h3>
+            </div>
+            <div class="result-content" id="result-content"></div>
+        </div>
+    </section>
+
+    <!-- Simulated Upload Section -->
+    <section class="simulated-section">
+        <h2><i class="fas fa-flask"></i> Test with Simulated MRI</h2>
+        <p>Don't have an MRI file? Generate a simulated brain scan for testing.</p>
+        
+        <form id="simulated-form" class="simulated-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sim_patient_id">Patient ID</label>
+                    <input type="text" id="sim_patient_id" name="patient_id" 
+                           placeholder="e.g., test_patient_001" required>
+                </div>
+                <div class="form-group">
+                    <label for="sim_label">Label</label>
+                    <select id="sim_label" name="label" required>
+                        <option value="CN">CN - Normal</option>
+                        <option value="EMCI">EMCI - Impaired</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary">
+                    <i class="fas fa-magic"></i> Generate & Process
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // File drop zone handling
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file');
+    const selectedFileDiv = document.getElementById('selected-file');
+    const fileNameSpan = document.getElementById('file-name');
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            fileInput.files = files;
+            showSelectedFile(files[0].name);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            showSelectedFile(e.target.files[0].name);
+        }
+    });
+
+    function showSelectedFile(name) {
+        dropZone.querySelector('.drop-content').classList.add('hidden');
+        selectedFileDiv.classList.remove('hidden');
+        fileNameSpan.textContent = name;
+    }
+
+    function clearFile() {
+        fileInput.value = '';
+        dropZone.querySelector('.drop-content').classList.remove('hidden');
+        selectedFileDiv.classList.add('hidden');
+    }
+
+    // Main upload form
+    document.getElementById('upload-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await processUpload(e.target);
+    });
+
+    async function processUpload(form) {
+        const statusSection = document.getElementById('processing-status');
+        const resultSection = document.getElementById('result-section');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        // Show processing status
+        statusSection.classList.remove('hidden');
+        resultSection.classList.add('hidden');
+        submitBtn.disabled = true;
+        
+        // Reset steps
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active', 'complete'));
+        
+        try {
+            // Simulate step progression
+            await updateStep('step-upload', 'Uploading file...', 20);
+            
+            const formData = new FormData(form);
+            
+            await updateStep('step-preprocess', 'Preprocessing image...', 40);
+            await updateStep('step-autoencoder', 'Extracting features...', 60);
+            await updateStep('step-pca', 'Applying PCA reduction...', 80);
+            
+            const response = await fetch('/api/v1/upload/mri', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                await updateStep('step-submit', 'Submitting to server...', 100);
+                showResult(data, true);
+            } else {
+                throw new Error(data.detail || 'Upload failed');
+            }
+            
+        } catch (error) {
+            showResult({ error: error.message }, false);
+        } finally {
+            submitBtn.disabled = false;
+            setTimeout(() => {
+                statusSection.classList.add('hidden');
+            }, 1000);
+        }
+    }
+
+    async function updateStep(stepId, text, progress) {
+        document.getElementById('status-text').textContent = text;
+        document.getElementById('progress-fill').style.width = `${progress}%`;
+        document.getElementById(stepId).classList.add('active');
+        
+        // Mark previous steps as complete
+        const steps = ['step-upload', 'step-preprocess', 'step-autoencoder', 'step-pca', 'step-submit'];
+        const idx = steps.indexOf(stepId);
+        steps.slice(0, idx).forEach(s => {
+            document.getElementById(s).classList.remove('active');
+            document.getElementById(s).classList.add('complete');
+        });
+        
+        await new Promise(r => setTimeout(r, 300));
+    }
+
+    function showResult(data, success) {
+        const resultSection = document.getElementById('result-section');
+        const resultCard = document.getElementById('result-card');
+        const resultContent = document.getElementById('result-content');
+        
+        resultSection.classList.remove('hidden');
+        resultCard.className = `result-card ${success ? 'success' : 'error'}`;
+        
+        if (success) {
+            resultCard.querySelector('h3').textContent = 'Processing Complete';
+            resultCard.querySelector('.result-header i').className = 'fas fa-check-circle';
+            
+            resultContent.innerHTML = `
+                <div class="result-grid">
+                    <div class="result-item">
+                        <label>Upload ID</label>
+                        <code>${data.upload_id}</code>
+                    </div>
+                    <div class="result-item">
+                        <label>Patient Hash</label>
+                        <code>${data.patient_hash.substring(0, 16)}...</code>
+                    </div>
+                    <div class="result-item">
+                        <label>Label</label>
+                        <span class="label label-${data.label.toLowerCase()}">${data.label}</span>
+                    </div>
+                    <div class="result-item">
+                        <label>Vector Dimension</label>
+                        <span>${data.latent_vector_dimension}D</span>
+                    </div>
+                    <div class="result-item">
+                        <label>Submitted to Server</label>
+                        <span>${data.submitted_to_server ? '✅ Yes' : '❌ No'}</span>
+                    </div>
+                </div>
+                <div class="result-message">
+                    <i class="fas fa-info-circle"></i>
+                    ${data.message}
+                </div>
+            `;
+        } else {
+            resultCard.querySelector('h3').textContent = 'Processing Failed';
+            resultCard.querySelector('.result-header i').className = 'fas fa-times-circle';
+            resultContent.innerHTML = `<div class="error-message">${data.error}</div>`;
+        }
+    }
+
+    // Simulated upload form
+    document.getElementById('simulated-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const payload = {
+            patient_id: formData.get('patient_id'),
+            label: formData.get('label'),
+            add_pathology: formData.get('label') === 'EMCI'
+        };
+        
+        const statusSection = document.getElementById('processing-status');
+        const resultSection = document.getElementById('result-section');
+        
+        statusSection.classList.remove('hidden');
+        resultSection.classList.add('hidden');
+        
+        try {
+            await updateStep('step-upload', 'Generating simulated MRI...', 30);
+            await updateStep('step-autoencoder', 'Extracting features...', 60);
+            await updateStep('step-pca', 'Applying PCA reduction...', 90);
+            
+            const response = await fetch('/api/v1/upload/simulated', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                await updateStep('step-submit', 'Complete!', 100);
+                showResult(data, true);
+            } else {
+                throw new Error(data.detail || 'Processing failed');
+            }
+            
+        } catch (error) {
+            showResult({ error: error.message }, false);
+        } finally {
+            setTimeout(() => {
+                statusSection.classList.add('hidden');
+            }, 1000);
+        }
+    });
+</script>
+{% endblock %}

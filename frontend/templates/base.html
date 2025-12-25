@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}QuantumFed{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fas fa-brain"></i>
+            <span>QuantumFed</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="{% if active_page == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+            <a href="/upload" class="{% if active_page == 'upload' %}active{% endif %}">
+                <i class="fas fa-upload"></i> Upload MRI
+            </a>
+            <a href="/docs" target="_blank">
+                <i class="fas fa-book"></i> API Docs
+            </a>
+        </div>
+        <div class="nav-status">
+            <span id="connection-status" class="status-indicator">
+                <i class="fas fa-circle"></i>
+                <span>Checking...</span>
+            </span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 QuantumFed - Privacy-Preserving Federated Learning</p>
+            <p class="privacy-notice">
+                <i class="fas fa-shield-alt"></i>
+                Raw MRI data never leaves this hospital. Only 8D latent vectors are transmitted.
+            </p>
+        </div>
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

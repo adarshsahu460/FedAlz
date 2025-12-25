@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Central Federated Server
+  federated-server:
+    build:
+      context: ./federated_server
+      dockerfile: Dockerfile
+    container_name: quantumfed-server
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./data/quantumfed.db
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=30
+    volumes:
+      - federated-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Hospital Service (Local Processing)
+  hospital-service:
+    build:
+      context: ./hospital_service
+      dockerfile: Dockerfile
+    container_name: quantumfed-hospital
+    ports:
+      - "8001:8001"
+    environment:
+      - FEDERATED_SERVER_URL=http://federated-server:8000
+      - LATENT_DIM=32
+      - PCA_DIM=8
+      - DEBUG=false
+    volumes:
+      - hospital-data:/app/data
+      - hospital-models:/app/models
+    depends_on:
+      - federated-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  federated-data:
+    driver: local
+  hospital-data:
+    driver: local
+  hospital-models:
+    driver: local

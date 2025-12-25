@@ -1,0 +1,42 @@
+# Hospital Service Dependencies
+# ==============================
+# Local hospital-side processing service
+
+# Core ML Framework (TensorFlow ONLY)
+tensorflow>=2.13.0,<3.0.0
+
+# Scientific Computing
+numpy>=1.24.0,<2.0.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+
+# Image Processing
+Pillow>=10.0.0
+opencv-python>=4.8.0
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+aiofiles>=23.2.0
+
+# HTTP Client (for communicating with federated server)
+httpx>=0.25.0
+aiohttp>=3.9.0
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Utilities
+python-dotenv>=1.0.0
+tqdm>=4.66.0
+
+# Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+
+# Visualization (for debugging)
+matplotlib>=3.8.0

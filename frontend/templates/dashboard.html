@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - QuantumFed{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Header -->
+    <header class="page-header">
+        <div class="header-content">
+            <h1><i class="fas fa-hospital"></i> {{ hospital_name }}</h1>
+            <p class="subtitle">Privacy-Preserving Federated Learning Platform</p>
+        </div>
+    </header>
+
+    <!-- Privacy Banner -->
+    <section class="privacy-banner">
+        <div class="banner-content">
+            <i class="fas fa-shield-alt"></i>
+            <div>
+                <strong>Privacy Mode: ENABLED</strong>
+                <p>All MRI processing happens locally. Only 8-dimensional latent vectors are transmitted to the federated server.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Cards -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #4CAF50;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h3 id="pipeline-status">Checking...</h3>
+                <p>Pipeline Status</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #2196F3;">
+                <i class="fas fa-server"></i>
+            </div>
+            <div class="stat-info">
+                <h3 id="server-status">Checking...</h3>
+                <p>Federated Server</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #9C27B0;">
+                <i class="fas fa-database"></i>
+            </div>
+            <div class="stat-info">
+                <h3 id="submissions-count">-</h3>
+                <p>Total Submissions</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon" style="background: #FF9800;">
+                <i class="fas fa-brain"></i>
+            </div>
+            <div class="stat-info">
+                <h3>8D Vectors</h3>
+                <p>Output Dimension</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="quick-actions">
+        <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+        <div class="action-grid">
+            <a href="/upload" class="action-card">
+                <i class="fas fa-upload"></i>
+                <h3>Upload MRI</h3>
+                <p>Process a new MRI scan</p>
+            </a>
+            
+            <button class="action-card" onclick="runDemo()">
+                <i class="fas fa-play"></i>
+                <h3>Run Demo</h3>
+                <p>Test with simulated data</p>
+            </button>
+            
+            <a href="/docs" target="_blank" class="action-card">
+                <i class="fas fa-book"></i>
+                <h3>API Docs</h3>
+                <p>View API documentation</p>
+            </a>
+            
+            <button class="action-card" onclick="checkPrivacy()">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Privacy Info</h3>
+                <p>View privacy guarantees</p>
+            </button>
+        </div>
+    </section>
+
+    <!-- Pipeline Info -->
+    <section class="pipeline-info">
+        <h2><i class="fas fa-cogs"></i> Processing Pipeline</h2>
+        <div class="pipeline-diagram">
+            <div class="pipeline-step">
+                <div class="step-icon">
+                    <i class="fas fa-image"></i>
+                </div>
+                <div class="step-info">
+                    <h4>MRI Upload</h4>
+                    <p>128×128 grayscale</p>
+                </div>
+            </div>
+            
+            <div class="pipeline-arrow">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            
+            <div class="pipeline-step">
+                <div class="step-icon">
+                    <i class="fas fa-filter"></i>
+                </div>
+                <div class="step-info">
+                    <h4>Preprocessing</h4>
+                    <p>Normalize, resize</p>
+                </div>
+            </div>
+            
+            <div class="pipeline-arrow">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            
+            <div class="pipeline-step highlight">
+                <div class="step-icon">
+                    <i class="fas fa-compress-arrows-alt"></i>
+                </div>
+                <div class="step-info">
+                    <h4>Autoencoder</h4>
+                    <p>→ 32 dimensions</p>
+                </div>
+            </div>
+            
+            <div class="pipeline-arrow">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            
+            <div class="pipeline-step highlight">
+                <div class="step-icon">
+                    <i class="fas fa-compress"></i>
+                </div>
+                <div class="step-info">
+                    <h4>PCA Reduction</h4>
+                    <p>→ 8 dimensions</p>
+                </div>
+            </div>
+            
+            <div class="pipeline-arrow">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            
+            <div class="pipeline-step final">
+                <div class="step-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div class="step-info">
+                    <h4>Federated Server</h4>
+                    <p>8D vector only</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="pipeline-note">
+            <i class="fas fa-lock"></i>
+            <span>Only the final 8D vector leaves the hospital. Raw MRI data stays local.</span>
+        </div>
+    </section>
+
+    <!-- Demo Results (Hidden initially) -->
+    <section id="demo-results" class="demo-results hidden">
+        <h2><i class="fas fa-flask"></i> Demo Results</h2>
+        <div id="demo-content"></div>
+    </section>
+
+    <!-- Privacy Modal -->
+    <div id="privacy-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closePrivacyModal()">&times;</span>
+            <h2><i class="fas fa-shield-alt"></i> Privacy Guarantees</h2>
+            <div id="privacy-content">Loading...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        checkPipelineStatus();
+        checkServerStatus();
+        setInterval(checkPipelineStatus, 30000);
+        setInterval(checkServerStatus, 30000);
+    });
+
+    async function checkPipelineStatus() {
+        try {
+            const response = await fetch('/api/v1/status/pipeline');
+            const data = await response.json();
+            
+            const statusEl = document.getElementById('pipeline-status');
+            if (data.is_initialized) {
+                statusEl.textContent = 'Ready';
+                statusEl.parentElement.querySelector('.stat-icon').style.background = '#4CAF50';
+            } else {
+                statusEl.textContent = 'Initializing...';
+                statusEl.parentElement.querySelector('.stat-icon').style.background = '#FF9800';
+            }
+        } catch (error) {
+            document.getElementById('pipeline-status').textContent = 'Error';
+        }
+    }
+
+    async function checkServerStatus() {
+        try {
+            const response = await fetch('/api/v1/status/federated');
+            const data = await response.json();
+            
+            const statusEl = document.getElementById('server-status');
+            const connEl = document.getElementById('connection-status');
+            
+            if (data.server_health?.status === 'healthy') {
+                statusEl.textContent = 'Connected';
+                connEl.innerHTML = '<i class="fas fa-circle" style="color: #4CAF50;"></i> Connected';
+            } else {
+                statusEl.textContent = 'Disconnected';
+                connEl.innerHTML = '<i class="fas fa-circle" style="color: #f44336;"></i> Disconnected';
+            }
+        } catch (error) {
+            document.getElementById('server-status').textContent = 'Unreachable';
+        }
+    }
+
+    async function runDemo() {
+        const resultsSection = document.getElementById('demo-results');
+        const content = document.getElementById('demo-content');
+        
+        content.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Running demo...</div>';
+        resultsSection.classList.remove('hidden');
+        
+        try {
+            const response = await fetch('/api/v1/upload/demo');
+            const data = await response.json();
+            
+            let html = '<div class="demo-summary">';
+            html += `<p><strong>Samples Processed:</strong> ${data.samples_processed}</p>`;
+            html += `<p><strong>Pipeline Version:</strong> ${data.pipeline_info?.version || 'N/A'}</p>`;
+            html += '</div>';
+            
+            html += '<table class="results-table"><thead><tr>';
+            html += '<th>Patient Hash</th><th>Label</th><th>Vector Norm</th>';
+            html += '</tr></thead><tbody>';
+            
+            data.results.forEach(r => {
+                html += `<tr>
+                    <td><code>${r.patient_hash}</code></td>
+                    <td><span class="label label-${r.label.toLowerCase()}">${r.label}</span></td>
+                    <td>${r.latent_vector_norm.toFixed(4)}</td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            content.innerHTML = html;
+            
+        } catch (error) {
+            content.innerHTML = `<div class="error">Demo failed: ${error.message}</div>`;
+        }
+    }
+
+    async function checkPrivacy() {
+        const modal = document.getElementById('privacy-modal');
+        const content = document.getElementById('privacy-content');
+        
+        modal.classList.remove('hidden');
+        
+        try {
+            const response = await fetch('/api/v1/status/privacy');
+            const data = await response.json();
+            
+            let html = '<div class="privacy-details">';
+            
+            html += '<h3>🔐 Data Processed Locally</h3><ul>';
+            data.data_processed_locally.forEach(item => {
+                html += `<li>${item}</li>`;
+            });
+            html += '</ul>';
+            
+            html += '<h3>📤 Data Transmitted</h3><ul>';
+            data.data_transmitted.forEach(item => {
+                html += `<li>${item}</li>`;
+            });
+            html += '</ul>';
+            
+            html += '<h3>🚫 Data Never Transmitted</h3><ul>';
+            data.data_never_transmitted.forEach(item => {
+                html += `<li>${item}</li>`;
+            });
+            html += '</ul>';
+            
+            html += '<h3>✅ Guarantees</h3><ul>';
+            data.guarantees.forEach(item => {
+                html += `<li>${item}</li>`;
+            });
+            html += '</ul>';
+            
+            html += '</div>';
+            content.innerHTML = html;
+            
+        } catch (error) {
+            content.innerHTML = `<div class="error">Failed to load privacy info: ${error.message}</div>`;
+        }
+    }
+
+    function closePrivacyModal() {
+        document.getElementById('privacy-modal').classList.add('hidden');
+    }
+
+    // Close modal on outside click
+    window.onclick = function(event) {
+        const modal = document.getElementById('privacy-modal');
+        if (event.target === modal) {
+            modal.classList.add('hidden');
+        }
+    }
+</script>
+{% endblock %}
